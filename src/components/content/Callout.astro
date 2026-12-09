@@ -1,0 +1,8 @@
+---
+const { tone = 'note' } = Astro.props;
+const labels: Record<string, string> = { note: 'Note', tip: 'Tip', warning: 'Warning' };
+---
+<aside class={`cc-callout cc-callout-${tone}`}>
+  <strong class="cc-callout-label">{labels[tone] ?? 'Note'}</strong>
+  <slot />
+</aside>

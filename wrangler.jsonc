@@ -1,0 +1,11 @@
+// PUBLIC SITE: plain static files from `npm run build` (dist/). No server code,
+// no Keystatic, no studio. Public — no Cloudflare Access.
+// Built and deployed with `npm run deploy` (or Cloudflare Workers Builds:
+// build `npm run build`, deploy `npx wrangler deploy --config wrangler.jsonc`).
+// Build-time env: PUBLIC_GITHUB_REPO is not needed here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "keydynamic",
+  "compatibility_date": "2026-11-23",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#3e63dd"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#30a46c"/>
+    </marker>
+  </defs>
+  <rect width="960" height="460" rx="14" fill="#fafafa"/>
+  <!-- studio frame -->
+  <rect x="24" y="24" width="912" height="300" rx="10" fill="#fff" stroke="#cacaca"/>
+  <text x="44" y="52" font-size="15" font-weight="600" fill="#2c2c2c">studio.html</text>
+  <text x="140" y="52" font-size="13" fill="#6e6e6e">wiring + toolbar</text>
+  <!-- keystatic iframe -->
+  <rect x="44" y="70" width="380" height="234" rx="8" fill="#f0f4ff" stroke="#3e63dd"/>
+  <text x="64" y="98" font-size="15" font-weight="600" fill="#2c2c2c">Keystatic editor</text>
+  <text x="64" y="120" font-size="13" fill="#4b4b4b">iframe, unmodified</text>
+  <rect x="64" y="146" width="340" height="138" rx="6" fill="#fff" stroke="#cacaca"/>
+  <text x="80" y="172" font-size="14" font-weight="600" fill="#2c2c2c">keystatic-adapter.js</text>
+  <text x="80" y="194" font-size="13" fill="#4b4b4b">the only part that knows Keystatic</text>
+  <text x="80" y="220" font-size="13" fill="#3451b2">onEntry · onSave</text>
+  <text x="80" y="240" font-size="13" fill="#3451b2">onDraft · onTheme</text>
+  <text x="80" y="264" font-size="12" fill="#6e6e6e">reads URL, save requests, draft storage</text>
+  <!-- preview pane -->
+  <rect x="536" y="70" width="380" height="234" rx="8" fill="#edf9f0" stroke="#30a46c"/>
+  <text x="556" y="98" font-size="15" font-weight="600" fill="#2c2c2c">&lt;preview-pane&gt;</text>
+  <text x="556" y="120" font-size="13" fill="#4b4b4b">knows only HTML and &lt;main&gt;</text>
+  <text x="556" y="156" font-size="13" fill="#2c2c2c">load(url)</text>
+  <text x="556" y="178" font-size="13" fill="#2c2c2c">refreshUntilChanged()  — after a save</text>
+  <text x="556" y="200" font-size="13" fill="#2c2c2c">showHtml(html)  — unsaved draft</text>
+  <text x="556" y="234" font-size="12" fill="#6e6e6e">swaps &lt;main&gt; in place, keeps scroll,</text>
+  <text x="556" y="252" font-size="12" fill="#6e6e6e">no reloads</text>
+  <!-- arrow adapter -> pane -->
+  <path d="M424 188 H536" stroke="#3e63dd" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+  <text x="438" y="178" font-size="12" fill="#3451b2">signals</text>
+  <!-- site -->
+  <rect x="24" y="352" width="912" height="84" rx="10" fill="#fff" stroke="#cacaca"/>
+  <text x="44" y="380" font-size="15" font-weight="600" fill="#2c2c2c">Your Astro site (same templates as the public site)</text>
+  <text x="44" y="404" font-size="13" fill="#4b4b4b">pages at any branch or commit · POST /_studio/render (unsaved draft → HTML)</text>
+  <text x="44" y="424" font-size="13" fill="#4b4b4b">/api/head (latest commit) · /repo-asset (images straight from GitHub)</text>
+  <path d="M726 352 V304" stroke="#30a46c" stroke-width="2.5" fill="none" marker-end="url(#g)"/>
+  <text x="736" y="334" font-size="12" fill="#18794e">HTML</text>
+  <path d="M234 304 V352" stroke="#3e63dd" stroke-width="2.5" stroke-dasharray="5 4" fill="none" marker-end="url(#a)"/>
+  <text x="244" y="334" font-size="12" fill="#3451b2">draft files</text>
+</svg>

@@ -1,0 +1,36 @@
+---
+/**
+ * POST /_studio/render  { collection, slug, files: { [path]: text } } → HTML
+ * Dev only (injected by ./integration.mjs). Renders an unsaved entry with the
+ * real page template; nothing is written to disk.
+ */
+import { renderers, type Files } from './renderers';
+
+export const prerender = false;
+
+if (Astro.request.method !== 'POST') {
+  return new Response('POST { collection, slug, files }', { status: 405 });
+}
+
+let body: { collection?: unknown; slug?: unknown; files?: unknown };
+try {
+  body = await Astro.request.json();
+} catch {
+  return new Response('Invalid JSON', { status: 400 });
+}
+const { collection, slug, files } = body;
+const validFiles =
+  files && typeof files === 'object' && Object.values(files).every((v) => typeof v === 'string');
+if (typeof collection !== 'string' || typeof slug !== 'string' || !validFiles) {
+  return new Response('Expected { collection, slug, files: { [path]: string } }', { status: 400 });
+}
+
+const renderer = renderers[collection];
+const view = renderer?.(slug, files as Files);
+if (!view) return new Response(`No studio renderer for "${collection}"`, { status: 422 });
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+const { Component, props } = view;
+---
+
+<Component {...props} />

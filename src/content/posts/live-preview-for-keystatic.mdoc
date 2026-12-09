@@ -1,0 +1,81 @@
+---
+title: Live preview for Keystatic, without forking it
+summary: KeyDynamic puts the Keystatic editor and your real Astro page side by side, and the page updates while you type and after every save, without reloading. Here's what it does, how it works without forking Keystatic, what running it on Cloudflare taught me, and which four events Keystatic could expose to make it robust.
+status: published
+---
+[Keystatic](https://keystatic.com) is a lovely way to edit content for a static site: the content lives in your Git repository, the editor runs next to your site, and nothing needs a database. What it doesn't give you is a view of the actual page while you write. You save, then reload, and in production you wait for a rebuild.
+
+KeyDynamic closes that gap for Astro. It puts the Keystatic editor and the real, rendered page side by side, and the page follows along **while you type** and **after every save**, without reloading anything. Keystatic itself is untouched.
+
+{% ImageFull
+   src="/images/posts/live-preview-for-keystatic/studio-typing.gif"
+   alt="Typing in the Keystatic editor on the left updates the rendered page on the right"
+   caption="Typing on the left, the real page updating on the right."
+   size="text" /%}
+
+## What it does
+
+- **Side by side.** Keystatic on the left, your site on the right. Open a post in the editor and the preview follows.
+- **While you type.** Unsaved changes appear in the preview within a fraction of a second, rendered by the site's own templates and components. That includes images you've just picked but not saved yet.
+- **After you save.** The preview switches to the saved version on its own. In GitHub mode it pins the preview to the exact commit Keystatic just made, so a branch that hasn't caught up yet can't show you stale content.
+- **Branches.** Edit on a branch, and the preview shows that branch, read live from GitHub.
+- **No reloads.** Only the page's `<main>` is swapped, so the scroll position stays where it is.
+- **Dark mode.** Switch Keystatic to dark and the preview follows.
+
+## How it works
+
+There are three small parts, and only one of them knows anything about Keystatic.
+
+{% ImageFull
+   src="/images/posts/live-preview-for-keystatic/architecture.svg"
+   alt="Diagram: the studio page holds the Keystatic editor and the preview pane; the adapter watches the editor, the preview pane shows pages rendered by the site"
+   caption="The studio wires an adapter (Keystatic side) to a preview pane (site side)."
+   size="text" /%}
+
+**The Keystatic adapter** watches the editor from the outside and reports four things: which entry is open, that a save happened, what the unsaved draft currently looks like, and which colour scheme is active. It learns these by reading the editor's URL, by noticing Keystatic's save requests, and by reading the draft Keystatic keeps in the browser while you type.
+
+**The preview pane** is a small web component that shows a page and swaps its `<main>` in place. It knows nothing about Keystatic or Astro; it only needs the page to have a `<main>`.
+
+**The site** provides one extra endpoint that renders an unsaved draft with the real templates. In Astro that's a single route, and the Markdoc content goes through the same components as the published page. A test checks that the draft render and the published page are byte-for-byte identical.
+
+{% Callout tone="note" %}
+The adapter is the only file that depends on how Keystatic works internally. If a Keystatic update changes those internals, the typing preview switches itself off, and refresh on save keeps working. A contract test tells you immediately.
+{% /Callout %}
+
+## Two deployments from one repository
+
+In production, the public site and the editor are completely separate:
+
+- **The public site** is a plain static build: HTML and images, no Keystatic, no server code. It rebuilds whenever something is merged into `main`, and it only shows posts marked as published.
+- **The editor** is a single Cloudflare Worker with Keystatic in GitHub mode, the studio, and every page rendered live from GitHub at whichever branch or commit you're editing. The whole host sits behind Cloudflare Access.
+
+Because studio, Keystatic and preview share one origin, the typing preview works in production exactly as it does locally.
+
+## What production taught me
+
+A few things only showed up once it ran on Cloudflare:
+
+- **GitHub wants a `User-Agent`.** Node's `fetch` sends one, Cloudflare Workers' `fetch` doesn't, and Keystatic's GitHub reader doesn't set one either. Every preview failed with a 500 until the editor added the header.
+- **`EDITOR` is a bad name for a build flag.** It's the standard environment variable for your text editor, and it leaked into the build as `"vi"`. The build switch is now called `EDITOR_BUILD`.
+- **Images on a branch.** A freshly uploaded image only exists in the repository, often only on the branch you're editing. The editor serves such images straight from GitHub at that branch, which is the problem described in [keystatic#1459](https://github.com/Thinkmill/keystatic/issues/1459).
+- **Read as the editor.** The preview reads GitHub with the logged-in editor's own Keystatic token, the same idea Keystatic's [real-time previews recipe](https://keystatic.com/docs/recipes/real-time-previews) uses, so it sees exactly what that person may see.
+
+## What Keystatic could make easier
+
+Keystatic's own [real-time previews recipe](https://keystatic.com/docs/recipes/real-time-previews) for Next.js opens your saved branch in a new tab. KeyDynamic builds on the same idea and adds the live part. The fragile bit is how the adapter gets its signals: it reads Keystatic's internal draft storage and watches network requests.
+
+Others have run into the same wall. [keystatic#1447](https://github.com/Thinkmill/keystatic/issues/1447) shows an iframe preview for Next.js that refreshes on save, and [keystatic#1448](https://github.com/Thinkmill/keystatic/issues/1448) asks for an official event system. Four events would cover everything KeyDynamic needs:
+
+```js
+// posted to window.parent when Keystatic is embedded
+{ type: 'keystatic:entry-opened', collection, slug, branch }
+{ type: 'keystatic:draft-changed', collection, slug, files }
+{ type: 'keystatic:saved', collection, slug, branch, commit }
+{ type: 'keystatic:theme-changed', scheme }
+```
+
+With those, the adapter shrinks to a message listener, and an Astro version of the preview recipe becomes straightforward. I'd be happy to contribute that recipe.
+
+## Try it
+
+The code is on GitHub: [maltewilcken/keydynamic-public](https://github.com/maltewilcken/keydynamic-public). It's a proof of concept: if Keystatic adopts the idea, it has done its job.

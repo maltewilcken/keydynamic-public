@@ -1,0 +1,7 @@
+---
+const { quote, cite } = Astro.props;
+---
+<blockquote class="cc-pullquote">
+  <p>{quote}</p>
+  {cite && <cite>— {cite}</cite>}
+</blockquote>

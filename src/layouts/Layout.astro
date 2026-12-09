@@ -1,0 +1,44 @@
+---
+import '../styles.css'
+
+export interface Props {
+	title: string;
+	description?: string;
+}
+
+const SITE_DESCRIPTION = 'KeyDynamic: live preview for Keystatic. Your site stays static, editing becomes dynamic.';
+const { title, description = SITE_DESCRIPTION } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="description" content={description} />
+		<meta name="viewport" content="width=device-width" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+		{/*
+		  Colour scheme: system by default; localStorage "theme" = "light" | "dark"
+		  overrides it (the studio sets it from Keystatic's choice; a public toggle
+		  could later do the same). Runs before paint, follows changes live.
+		*/}
+		<script is:inline>
+			(() => {
+				const root = document.documentElement;
+				const apply = () => {
+					let t = null;
+					try { t = localStorage.getItem('theme'); } catch {}
+					if (t === 'light' || t === 'dark') root.dataset.theme = t;
+					else delete root.dataset.theme;
+				};
+				apply();
+				addEventListener('storage', (e) => { if (e.key === 'theme' || e.key === null) apply(); });
+			})();
+		</script>
+	</head>
+	<body>
+		<slot />
+	</body>
+</html>

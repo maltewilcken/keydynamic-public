@@ -1,0 +1,7 @@
+---
+const { src, alt = '', caption, size = 'wide' } = Astro.props;
+---
+<figure class={`cc-figure cc-size-${size}`}>
+  {src && <img src={src} alt={alt} loading="lazy" />}
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

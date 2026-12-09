@@ -1,0 +1,12 @@
+---
+interface Img { src?: string | null; alt?: string }
+const { layout = 'two-one', size = 'wide', images = [], caption } = Astro.props as {
+  layout?: string; size?: string; images?: Img[]; caption?: string;
+};
+---
+<figure class={`cc-figure cc-size-${size}`}>
+  <div class={`cc-gallery cc-gallery-${layout}`}>
+    {images.filter((i) => i.src).map((img) => <img src={img.src!} alt={img.alt ?? ''} loading="lazy" />)}
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

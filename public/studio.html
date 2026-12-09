@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>KeyDynamic Studio</title>
+<style>
+  /* Keystatic's own palette (@keystar/ui --kui-color-* tokens, read from the
+     rendered UI) so the studio chrome matches the editor. Follows the system,
+     or Keystatic's choice via data-theme. */
+  :root {
+    color-scheme: light;
+    --bg: #ffffff; --panel: #fafafa; --line: #eaeaea; --line-strong: #b3b3b3; --text: #2c2c2c; --muted: #6e6e6e;
+    --button: #ffffff; --button-line: #cacaca; --accent: #3451b2; --ok: #18794e; --warn: #ad5700;
+    --pill: #f0f4ff; --pill-off: #eaeaea; --draft-bg: #fff4d5; --draft-text: #ad5700;
+    --preview-bg: #ffffff;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1f1f1f; --panel: #252525; --line: #323232; --line-strong: #5a5a5a; --text: #e3e3e3; --muted: #909090;
+    --button: #2f2f2f; --button-line: #4a4a4a; --accent: #849dff; --ok: #4cc38a; --warn: #f1a10d;
+    --pill: #192140; --pill-off: #323232; --draft-bg: #341c00; --draft-text: #f1a10d;
+    --preview-bg: #1f1f1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #1f1f1f; --panel: #252525; --line: #323232; --line-strong: #5a5a5a; --text: #e3e3e3; --muted: #909090;
+      --button: #2f2f2f; --button-line: #4a4a4a; --accent: #849dff; --ok: #4cc38a; --warn: #f1a10d;
+      --pill: #192140; --pill-off: #323232; --draft-bg: #341c00; --draft-text: #f1a10d;
+      --preview-bg: #1f1f1f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; font: 13px/1.4 system-ui, -apple-system, sans-serif; color: var(--text); background: var(--bg); }
+  [hidden] { display: none !important; }
+
+  .toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--panel); min-height: 42px; flex-wrap: wrap; }
+  .brand { font-weight: 600; margin-right: 4px; }
+  .path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
+  .spacer { flex: 1; }
+  .toolbar button, .toolbar a.btn {
+    font: inherit; padding: 4px 10px; border: 1px solid var(--button-line); border-radius: 6px;
+    background: var(--button); color: var(--text); cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .toolbar button:hover, .toolbar a.btn:hover { border-color: var(--line-strong); }
+  .status { font-size: 12px; color: var(--muted); min-width: 12ch; }
+  .status[data-tone="ok"] { color: var(--ok); }
+  .status[data-tone="warn"] { color: var(--warn); }
+  .pill { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--pill); color: var(--accent); }
+  .pill[data-off] { background: var(--pill-off); color: var(--muted); text-decoration: line-through; }
+  .pill.draft { background: var(--draft-bg); color: var(--draft-text); }
+
+  .split { flex: 1; display: flex; min-height: 0; }
+  #editorPane { flex: 0 0 50%; display: flex; min-width: 0; background: var(--panel); }
+  #editor { flex: 1; width: 100%; height: 100%; border: 0; }
+  preview-pane { flex: 1 1 0; }
+  .divider { flex: 0 0 6px; cursor: col-resize; background: var(--line); }
+  .divider:hover, .dragging .divider { background: var(--line-strong); }
+  .dragging iframe, .dragging preview-pane { pointer-events: none; } /* keep the drag alive over iframes */
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span class="brand">KeyDynamic</span>
+    <span class="path" id="entryPath" title="Entry open in the editor">—</span>
+    <span class="pill" id="savesPill" title="Preview refreshes after each save" data-off>on save</span>
+    <span class="pill" id="draftsPill" title="Preview follows unsaved changes">while typing</span>
+    <span class="pill draft" id="draftPill" title="The preview shows unsaved changes" hidden>unsaved draft</span>
+    <span class="spacer"></span>
+    <span class="status" id="status" role="status" aria-live="polite"></span>
+    <button type="button" id="refreshBtn" title="Reload the preview now">↻ Preview</button>
+    <a class="btn" id="openBtn" href="#" target="_blank" rel="noopener" title="Open preview in a new tab">↗</a>
+  </div>
+
+  <div class="split" id="split">
+    <section id="editorPane"><iframe id="editor" title="Keystatic editor"></iframe></section>
+    <div class="divider" id="divider" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+    <preview-pane id="preview" main-selector="main"></preview-pane>
+  </div>
+
+<script type="module">
+/*
+ * Studio = wiring only:
+ *   keystatic-adapter.js  — everything Keystatic-specific (entry, save, draft signals)
+ *   preview-pane.js       — <preview-pane>: shows a page and updates <main> in place
+ *   SITE (below)          — the site's preview contract (routes + endpoints)
+ */
+import { attachKeystatic } from './studio/keystatic-adapter.js';
+import './studio/preview-pane.js';
+
+
+/** The site's side of the contract. */
+const SITE = {
+  /** Where the editor lives. */
+  editorUrl: '/keystatic',
+  /**
+   * Where preview pages live, relative to this origin. The studio, Keystatic and
+   * the preview are always served together (dev server, or the editor deployment),
+   * so this is ''. A different value works too, as long as it's the same origin.
+   */
+  previewBase: '',
+  /** Collection → preview route. */
+  routes: { posts: '/posts/{slug}' },
+  /** POST { collection, slug, files } → HTML (src/studio/integration.mjs). */
+  renderEndpoint: '/_studio/render',
+  /** Repo path → URL the site serves it at (Astro serves public/ at the root), or null. */
+  publicUrl: (path) => (path.startsWith('public/') ? path.slice('public'.length) : null),
+  /** GET ?ref=<branch> → { sha }. Editor deployment (GitHub mode). */
+  headEndpoint: '/api/head',
+  /** localStorage key the site reads for its colour scheme ('light' | 'dark' | unset = system). */
+  themeStorageKey: 'theme',
+  /** Lets the dev server skip its reload-all broadcast after studio writes. */
+  devCookie: 'keydynamic-studio=1',
+};
+
+const $ = (id) => document.getElementById(id);
+const editor = $('editor');
+const pane = $('preview');
+const previewHref = (path) => new URL(SITE.previewBase + path, location.href);
+// Typing preview needs the preview on this origin (to read drafts and update the page in place).
+const sameOriginPreview = previewHref('/').origin === location.origin;
+
+function previewUrl(entry, ref) {
+  const route = entry && SITE.routes[entry.collection];
+  if (!route) return null;
+  const url = previewHref(route.replace('{slug}', encodeURIComponent(entry.slug)));
+  if (entry.branch) url.searchParams.set('ref', ref || entry.branch);
+  return url.href;
+}
+
+async function headSha(branch) {
+  const url = previewHref(SITE.headEndpoint);
+  url.searchParams.set('ref', branch);
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`head: HTTP ${res.status}`);
+  return (await res.json()).sha ?? null;
+}
+
+// ── toolbar feedback ──
+let statusTimer;
+function report(result) {
+  const text = {
+    updated: ['Preview updated', 'ok'], reloaded: ['Preview reloaded', 'ok'],
+    unchanged: ['Preview is up to date', 'ok'], stale: ['Server not updated yet — try ↻', 'warn'],
+    none: ['Open an entry in the editor', 'warn'],
+  }[result];
+  if (!text) return;
+  $('status').textContent = text[0];
+  $('status').dataset.tone = text[1];
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { $('status').textContent = ''; }, 2500);
+}
+const setPill = (el, on) => { if (on) el.removeAttribute('data-off'); else el.setAttribute('data-off', ''); };
+pane.addEventListener('draftchange', (e) => { $('draftPill').hidden = !e.detail.draft; });
+
+// ── drafts (live preview while typing) ──
+let lastDraft = null; // { entry, files } currently wanted on screen
+let draftSeq = 0;
+let renderAvailable = sameOriginPreview;
+
+// Unsaved uploads (e.g. a new image) exist only in the browser: serve them as
+// object URLs in place of their future public URL. Map: public URL → { key, objectUrl }.
+const draftAssets = new Map();
+
+function syncDraftAssets(files) {
+  const keep = new Set();
+  for (const [path, value] of Object.entries(files ?? {})) {
+    const url = SITE.publicUrl(path);
+    if (!url) continue;
+    const blob = typeof value === 'string'
+      ? new Blob([value], { type: path.endsWith('.svg') ? 'image/svg+xml' : 'text/plain' })
+      : value;
+    const key = `${blob.size}:${blob.type}`;
+    keep.add(url);
+    const cur = draftAssets.get(url);
+    if (cur?.key === key) continue;
+    if (cur) URL.revokeObjectURL(cur.objectUrl);
+    draftAssets.set(url, { key, objectUrl: URL.createObjectURL(blob) });
+  }
+  for (const [url, { objectUrl }] of draftAssets) {
+    if (!keep.has(url)) { URL.revokeObjectURL(objectUrl); draftAssets.delete(url); }
+  }
+}
+
+// Replace any attribute URL that *ends with* the asset's public URL: in dev it is
+// "/images/x.jpg", in the preview deployment the site rewrites it to its repo-asset
+// endpoint (".../public/images/x.jpg?ref=…"). The studio needn't know which.
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function withDraftAssets(html) {
+  for (const [url, { objectUrl }] of draftAssets) {
+    html = html.replace(new RegExp(`"[^"\\s]*${escapeRe(url)}(?:\\?[^"]*)?"`, 'g'), `"${objectUrl}"`);
+  }
+  return html;
+}
+
+async function showDraft() {
+  if (!lastDraft || !renderAvailable) return;
+  const { entry, files } = lastDraft;
+  const seq = ++draftSeq;
+  // The site renders the entry's own files; public/ assets are handled in the browser.
+  const entryFiles = Object.fromEntries(
+    Object.entries(files).filter(([path, v]) => typeof v === 'string' && !SITE.publicUrl(path)),
+  );
+  syncDraftAssets(files);
+  const url = previewHref(SITE.renderEndpoint);
+  if (entry.branch) url.searchParams.set('ref', sha || entry.branch); // so saved images resolve at that ref
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ collection: entry.collection, slug: entry.slug, files: entryFiles }),
+    cache: 'no-store',
+  });
+  if (res.status === 404) { renderAvailable = false; setPill($('draftsPill'), false); return; }
+  if (!res.ok || seq !== draftSeq || lastDraft?.entry !== entry) return; // stale or half-typed
+  pane.showHtml(withDraftAssets(await res.text()));
+}
+// A (re)loaded preview shows saved content — put the draft back on top.
+pane.frame.addEventListener('load', () => { if (lastDraft) showDraft(); });
+
+// ── wiring ──
+setPill($('draftsPill'), sameOriginPreview); // before attaching: the adapter may report status synchronously
+let sha = null;
+const kit = attachKeystatic(editor, {
+  onEntry(entry, path) {
+    history.replaceState(null, '', '#' + path); // reloading the studio restores the entry
+    $('entryPath').textContent = entry ? `${entry.collection}/${entry.slug}${entry.branch ? ' @ ' + entry.branch : ''}` : path;
+    if (!entry) return; // browsing lists: keep the last preview
+    if (lastDraft && lastDraft.entry !== entry) lastDraft = null;
+    const url = previewUrl(entry, entry.branch ? sha : null);
+    if (url && url !== pane.url) { pane.load(url); $('openBtn').href = url; }
+    if (entry.branch) headSha(entry.branch).then((s) => { sha = s; }).catch(() => {});
+  },
+
+  async onSave({ confirmed }) {
+    const entry = kit.entry;
+    if (!entry) return;
+    if (confirmed || !entry.branch) return report(await pane.refreshUntilChanged());
+    // GitHub mode: GraphQL also serves reads — refresh only if the branch HEAD moved.
+    const next = await headSha(entry.branch).catch(() => null);
+    if (!next || next === sha) return;
+    sha = next;
+    // Pin to the commit so a lagging branch ref can't serve stale content.
+    report(await pane.refreshUntilChanged(previewUrl(entry, sha)));
+  },
+
+  async onDraft(entry, files, { reason }) {
+    if (files) { lastDraft = { entry, files }; return showDraft(); }
+    lastDraft = null;
+    draftSeq++;
+    // Free unsaved-upload URLs once the saved page has replaced the draft render.
+    setTimeout(() => { if (!lastDraft) syncDraftAssets(null); }, 10_000);
+    if (reason === 'discarded') report(await pane.refresh()); // 'saved' is handled by onSave
+  },
+
+  onTheme(scheme) {
+    // Studio chrome follows Keystatic…
+    if (scheme === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = scheme;
+    // …and so does the site: its pages pick up the key live (storage event) and before first paint.
+    if (sameOriginPreview) {
+      try {
+        if (scheme === 'auto') localStorage.removeItem(SITE.themeStorageKey);
+        else localStorage.setItem(SITE.themeStorageKey, scheme);
+      } catch {}
+    }
+  },
+
+  onStatus({ saves, drafts }) {
+    setPill($('savesPill'), saves);
+    setPill($('draftsPill'), drafts && renderAvailable);
+  },
+}, { drafts: sameOriginPreview });
+
+$('refreshBtn').addEventListener('click', async () => {
+  const entry = kit.entry;
+  if (entry?.branch) sha = await headSha(entry.branch).catch(() => sha);
+  report(await pane.refresh(entry?.branch ? previewUrl(entry, sha) : pane.url));
+  if (lastDraft) showDraft();
+});
+
+// ── resizable split ──
+{
+  const split = $('split');
+  const left = $('editorPane');
+  try { const saved = localStorage.getItem('studio.split'); if (saved) left.style.flexBasis = saved; } catch {}
+  $('divider').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    split.classList.add('dragging');
+    const move = (ev) => { left.style.flexBasis = Math.min(85, Math.max(15, (ev.clientX / innerWidth) * 100)) + '%'; };
+    const up = () => {
+      split.classList.remove('dragging');
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      try { localStorage.setItem('studio.split', left.style.flexBasis); } catch {}
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  });
+}
+
+// ── boot ──
+const fromHash = decodeURIComponent(location.hash.slice(1));
+editor.src = fromHash.startsWith(SITE.editorUrl) ? fromHash : SITE.editorUrl;
+if (sameOriginPreview) {
+  const keepAlive = () => { document.cookie = `${SITE.devCookie}; Max-Age=15; Path=/; SameSite=Strict`; };
+  keepAlive();
+  setInterval(keepAlive, 5000);
+}
+window.studio = { kit, pane, site: SITE };
+</script>
+</body>
+</html>

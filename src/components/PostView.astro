@@ -1,0 +1,31 @@
+---
+// The post page body. Shared by /posts/[slug] and the studio's draft preview,
+// so both render exactly the same markup.
+import Layout from '../layouts/Layout.astro';
+import type { Post } from '../lib/content';
+import { statusNote } from '../lib/publishing';
+
+const { post } = Astro.props as { post: Post };
+const { Content } = post;
+// Only ever non-null in dev/editor: the public build never renders unpublished posts.
+const note = statusNote(post);
+// "On this page": the post's top-level sections, once there are at least two.
+const sections = post.headings.filter((h) => h.depth === 2);
+---
+
+<Layout title={post.title} description={post.summary}>
+  <main>
+    {note && <p class="status-banner" data-status={post.status}>{note}</p>}
+    <h1>{post.title}</h1>
+    {post.summary && <p class="lead">{post.summary}</p>}
+    {sections.length >= 2 && (
+      <nav class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <ol>
+          {sections.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+        </ol>
+      </nav>
+    )}
+    <Content />
+  </main>
+</Layout>

@@ -1,0 +1,7 @@
+---
+const { src, alt = '', side = 'left' } = Astro.props;
+---
+<section class={`cc-imagetext cc-size-wide cc-side-${side}`}>
+  <div class="cc-imagetext-media">{src && <img src={src} alt={alt} loading="lazy" />}</div>
+  <div class="cc-imagetext-body"><slot /></div>
+</section>

@@ -1,0 +1,274 @@
+/* ───────── Colour tokens (light / dark) ─────────
+ * Dark palette = Keystatic's dark theme (@keystar/ui), so the studio preview
+ * matches the editor. Follows the system setting; <html data-theme="light|dark"> overrides it
+ * (set from localStorage "theme" by the script in Layout.astro).
+ */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --text: #3b3b3b;
+  --heading: #111111;
+  --muted: #666666;
+  --rule: #1d1d1d;
+  --link: #2f5bea;
+  --note-bg: #eef4ff;   --note-line: #3b6fd8;
+  --tip-bg: #edf9f0;    --tip-line: #2e9a52;
+  --warn-bg: #fff6e6;   --warn-line: #d98a00;
+  --draft-bg: #fff1cc;  --draft-text: #6b4500;
+  --review-bg: #e6ecff; --review-text: #213f99;
+  --code-bg: #f4f4f5;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1f1f1f;
+  --text: #c9c9c9;
+  --heading: #ffffff;
+  --muted: #909090;
+  --rule: #e3e3e3;
+  --link: #849dff;
+  --note-bg: #192140;   --note-line: #3e63dd;
+  --tip-bg: #0f291e;    --tip-line: #30a46c;
+  --warn-bg: #341c00;   --warn-line: #f1a10d;
+  --draft-bg: #341c00;  --draft-text: #f1a10d;
+  --review-bg: #192140; --review-text: #849dff;
+  --code-bg: #2a2a2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #1f1f1f;
+    --text: #c9c9c9;
+    --heading: #ffffff;
+    --muted: #909090;
+    --rule: #e3e3e3;
+    --link: #849dff;
+    --note-bg: #192140;   --note-line: #3e63dd;
+    --tip-bg: #0f291e;    --tip-line: #30a46c;
+    --warn-bg: #341c00;   --warn-line: #f1a10d;
+    --draft-bg: #341c00;  --draft-text: #f1a10d;
+    --review-bg: #192140; --review-text: #849dff;
+    --code-bg: #2a2a2a;
+  }
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  max-width: 70ch;
+  padding: 3rem 1rem;
+  margin: auto;
+  line-height: 1.7;
+  font-size: 1.125rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* lets wide / full-bleed blocks break out without a horizontal scrollbar */
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 2.2rem 0 0.8rem;
+  line-height: 1.25;
+  color: var(--heading);
+}
+h1 { font-size: 2.3rem; margin-top: 0.5rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.2rem; }
+
+strong, b {
+  font-weight: 700;
+  color: var(--heading);
+}
+
+p,
+ul,
+ol {
+  margin-bottom: 1rem;
+  color: var(--text);
+}
+
+img {
+  height: auto;
+  max-width: 100%;
+}
+
+/* ───────── Content components ───────── */
+
+/* Size: break out of the 70ch text column */
+.cc-size-text,
+.cc-size-wide,
+.cc-size-full {
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-block: 2.5rem;
+}
+.cc-size-text { width: 100%; }
+.cc-size-wide { width: min(calc(100vw - 2rem), 1200px); }
+.cc-size-full { width: 100vw; }
+
+.cc-figure { margin-inline: 0; }
+.cc-figure img { display: block; width: 100%; }
+.cc-size-full figcaption { padding-inline: 1rem; }
+figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Image + text */
+.cc-imagetext {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5rem;
+  align-items: center;
+}
+.cc-imagetext-media img { display: block; width: 100%; border-radius: 6px; }
+.cc-side-right .cc-imagetext-media { order: 2; }
+.cc-imagetext-body > :first-child { margin-top: 0; }
+
+/* Columns */
+.cc-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 2.5rem;
+}
+.cc-column { min-width: 0; overflow-wrap: anywhere; } /* long words can't spill into the next column */
+.cc-column > :first-child { margin-top: 0; }
+
+/* Gallery */
+.cc-gallery {
+  display: grid;
+  gap: 0.75rem;
+}
+.cc-gallery img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  aspect-ratio: 4 / 3;
+}
+.cc-gallery-two { grid-template-columns: 1fr 1fr; }
+.cc-gallery-three { grid-template-columns: repeat(3, 1fr); }
+
+/* 2 on top + 1 full below (repeats every 3 images) */
+.cc-gallery-two-one { grid-template-columns: 1fr 1fr; }
+.cc-gallery-two-one img:nth-child(3n) { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+
+/* 1 full on top + 2 below (repeats every 3 images) */
+.cc-gallery-one-two { grid-template-columns: 1fr 1fr; }
+.cc-gallery-one-two img:nth-child(3n + 1) { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+
+/* Masonry: natural image heights */
+.cc-gallery-masonry { display: block; columns: 3 14rem; column-gap: 0.75rem; }
+.cc-gallery-masonry img { aspect-ratio: auto; height: auto; margin-bottom: 0.75rem; break-inside: avoid; }
+
+/* Pull quote */
+.cc-pullquote {
+  margin: 3rem 0;
+  padding: 0 0 0 1.5rem;
+  border-left: 4px solid var(--rule);
+}
+.cc-pullquote p {
+  font-size: 1.6rem;
+  line-height: 1.35;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+.cc-pullquote cite { font-size: 0.85rem; color: var(--muted); font-style: normal; }
+
+/* Callout */
+.cc-callout {
+  margin: 2rem 0;
+  padding: 1rem 1.25rem;
+  border-radius: 6px;
+  border-left: 4px solid;
+}
+.cc-callout > :last-child { margin-bottom: 0; }
+.cc-callout-label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.cc-callout-note { background: var(--note-bg); border-color: var(--note-line); }
+.cc-callout-tip { background: var(--tip-bg); border-color: var(--tip-line); }
+.cc-callout-warning { background: var(--warn-bg); border-color: var(--warn-line); }
+
+/* Stack on small screens */
+@media (max-width: 700px) {
+  .cc-imagetext { grid-template-columns: 1fr; gap: 1rem; }
+  .cc-side-right .cc-imagetext-media { order: 0; }
+  .cc-gallery-three { grid-template-columns: 1fr 1fr; }
+}
+
+/* ───────── Editorial status (only visible in dev / preview) ───────── */
+.status-banner {
+  margin: 0 0 1.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--draft-bg);
+  color: var(--draft-text);
+}
+.status-banner[data-status='review'] { background: var(--review-bg); color: var(--review-text); }
+.status-badge {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--draft-bg);
+  color: var(--draft-text);
+}
+.status-badge[data-status='review'] { background: var(--review-bg); color: var(--review-text); }
+
+a { color: var(--link); }
+
+/* ───────── Code ───────── */
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+}
+pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border-radius: 6px;
+  background: var(--code-bg);
+  line-height: 1.5;
+}
+:not(pre) > code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--code-bg);
+}
+.intro { color: var(--muted); }
+
+/* ───────── Post header: lead + "On this page" ───────── */
+.lead {
+  font-size: 1.2rem;
+  line-height: 1.6;
+  color: var(--heading);
+  margin: 0.5rem 0 1.5rem;
+}
+.toc {
+  margin: 0 0 2.5rem;
+  padding: 0.9rem 1.2rem;
+  border-left: 3px solid var(--note-line);
+  background: var(--note-bg);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.95rem;
+}
+.toc-title {
+  margin: 0 0 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.toc ol { margin: 0; padding-left: 1.3rem; }
+.toc li { margin: 0.15rem 0; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+h2[id], h3[id] { scroll-margin-top: 1.5rem; }
+.post-summary { margin: 0.2rem 0 1rem; color: var(--muted); font-size: 0.95rem; }

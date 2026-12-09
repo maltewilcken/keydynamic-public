@@ -1,0 +1,15 @@
+// EDITOR: Keystatic admin (GitHub mode), the studio (/studio), every page rendered
+// live from GitHub at ?ref=<branch|sha>, the draft renderer, /api/head, /repo-asset.
+// Put the WHOLE hostname behind Cloudflare Access — it shows every draft.
+// Built and deployed with `npm run deploy:editor` (or Cloudflare Workers Builds:
+// build `npm run build:editor`, deploy `npx wrangler deploy`).
+//
+// Runtime secrets: KEYSTATIC_GITHUB_CLIENT_ID, KEYSTATIC_GITHUB_CLIENT_SECRET,
+//   KEYSTATIC_SECRET (≥ 32 chars); optional GITHUB_TOKEN (read-only Contents) as a
+//   fallback — normally the logged-in editor's own Keystatic token is used.
+// Build-time env: PUBLIC_GITHUB_REPO, PUBLIC_KEYSTATIC_GITHUB_APP_SLUG, NODE_VERSION.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "keydynamic-editor",
+  "compatibility_flags": ["nodejs_compat"]
+}

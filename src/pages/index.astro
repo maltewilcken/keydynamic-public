@@ -1,0 +1,32 @@
+---
+import { getPosts } from '../lib/content';
+import Layout from '../layouts/Layout.astro';
+import { statusNote } from '../lib/publishing';
+
+export const prerender = true;
+
+const posts = await getPosts(__EDITOR_BUILD__ ? Astro.request : undefined);
+if (__EDITOR_BUILD__) Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<Layout title="KeyDynamic">
+  <main>
+    <h1>KeyDynamic</h1>
+    <p class="intro">
+      Live preview for Keystatic: your site stays static, editing becomes dynamic.
+      This site is the proof of concept, and its only post explains how it works.
+    </p>
+    {posts.length === 0 && <p>No posts yet.</p>}
+    <ul>
+      {
+        posts.map((post) => (
+          <li>
+            <a href={`/posts/${post.slug}`}>{post.title}</a>
+            {statusNote(post) && <span class="status-badge" data-status={post.status}>{statusNote(post)}</span>}
+            {post.summary && <p class="post-summary">{post.summary}</p>}
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Layout>
