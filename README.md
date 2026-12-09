@@ -22,7 +22,7 @@ route is Astro-specific.
 >
 > Community project — not affiliated with or endorsed by Thinkmill or Keystatic.
 
-**Read more:** the write-up [Live preview for Keystatic, without forking it](https://keydynamic-demo.maltewilcken.workers.dev/posts/live-preview-for-keystatic)
+**Read more:** the write-up [Live preview for Keystatic, without forking it](https://keydynamic-public.maltewilcken.workers.dev/posts/live-preview-for-keystatic)
 (live demo site, built from this repo; also the sample post in `src/content/posts/`) · Keystatic's
 [real-time previews recipe](https://keystatic.com/docs/recipes/real-time-previews) for
 Next.js, which this builds on · related:
@@ -172,7 +172,7 @@ has the new content: typically about 0.3 s for an edit and about 1 s for a new p
 
 One repo, two Cloudflare deployments that never talk to each other:
 
-| | **Public site** (`keydynamic-demo`) | **Editor** (`keydynamic-editor`) |
+| | **Public site** (`keydynamic-public`) | **Editor** (`keydynamic-editor`) |
 |---|---|---|
 | Build | `npm run build` | `npm run build:editor` (`EDITOR_BUILD=true`) |
 | Output | plain static files (`dist/`): no Keystatic, no server code, no studio | one Worker: Keystatic admin (GitHub mode), `/studio`, every page rendered live from GitHub |
@@ -193,7 +193,7 @@ The editor additionally serves:
 - `GET /api/head?ref=<branch>` → `{ "sha": "…" }`, cached about 2 s per isolate
 
 ```bash
-npm run deploy           # public site → wrangler.jsonc        (assets-only Worker "keydynamic-demo")
+npm run deploy           # public site → wrangler.jsonc        (assets-only Worker "keydynamic-public")
 npm run deploy:editor    # editor      → wrangler.editor.jsonc (Worker "keydynamic-editor")
 ```
 
@@ -201,7 +201,7 @@ With Cloudflare's Git integration (Workers Builds), create two Workers from the 
 
 | Worker | Build command | Deploy command |
 |---|---|---|
-| `keydynamic-demo` | `npm run build` | `npx wrangler deploy --config wrangler.jsonc` |
+| `keydynamic-public` | `npm run build` | `npx wrangler deploy --config wrangler.jsonc` |
 | `keydynamic-editor` | `npm run build:editor` | `npx wrangler deploy` |
 
 Turn "Preview builds" off for both. Templates read content only through
